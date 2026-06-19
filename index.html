@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>SIP Calculator | Yearly Growth Chart (Invested vs Worth)</title>
+    <!-- Chart.js CDN for clean line charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #eef2f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            padding: 20px;
+        }
+
+        .sip-container {
+            max-width: 1300px;
+            width: 100%;
+            background: white;
+            border-radius: 2rem;
+            box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #0b2b3f, #1a4a6f);
+            padding: 1.8rem 2rem;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 1.9rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .header h1 span {
+            background: rgba(255,255,200,0.2);
+            padding: 5px 14px;
+            border-radius: 40px;
+            font-size: 0.9rem;
+        }
+
+        .header p {
+            margin-top: 10px;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 2rem;
+        }
+
+        .two-columns {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        @media (min-width: 800px) {
+            .two-columns {
+                flex-direction: row;
+            }
+            .inputs-area {
+                flex: 1.2;
+            }
+            .results-area {
+                flex: 1;
+            }
+        }
+
+        .input-card {
+            background: #f9fbfe;
+            border-radius: 1.5rem;
+            padding: 1.2rem 1.5rem;
+            margin-bottom: 1.2rem;
+            border: 1px solid #e9eff6;
+        }
+
+        .input-card label {
+            font-weight: 700;
+            font-size: 1rem;
+            color: #1e4a6e;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .slider-group {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        input[type="range"] {
+            flex: 3;
+            height: 6px;
+            -webkit-appearance: none;
+            background: #cbdde9;
+            border-radius: 10px;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #1e6f5c;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid white;
+        }
+
+        .num-input {
+            width: 130px;
+            padding: 10px 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            text-align: center;
+            border: 1px solid #cbd5e1;
+            border-radius: 48px;
+            background: white;
+        }
+
+        .helper {
+            font-size: 0.7rem;
+            color: #5f7d9c;
+            margin-top: 8px;
+        }
+
+        .results-panel {
+            background: linear-gradient(145deg, #ffffff, #f8fbfe);
+            border-radius: 1.8rem;
+            padding: 1.2rem 1.5rem;
+            border: 1px solid #e2edf7;
+        }
+
+        .result-block {
+            background: white;
+            border-radius: 1.2rem;
+            padding: 0.9rem;
+            text-align: center;
+            margin-bottom: 1rem;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .result-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+            color: #557c9f;
+        }
+
+        .result-value {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #144d5c;
+            line-height: 1.2;
+            margin-top: 5px;
+        }
+
+        .summary-strip {
+            background: #eef3fc;
+            border-radius: 1rem;
+            padding: 0.8rem;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 1rem 0 0.5rem;
+        }
+
+        .badge {
+            background: #e3f2ed;
+            display: inline-block;
+            padding: 0.3rem 0.9rem;
+            border-radius: 30px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #1f7840;
+        }
+
+        /* chart area */
+        .chart-area {
+            margin-top: 2rem;
+            background: #ffffff;
+            border-radius: 1.5rem;
+            padding: 1.2rem;
+            border: 1px solid #ecf3f9;
+        }
+
+        .chart-title {
+            font-weight: 700;
+            margin-bottom: 1rem;
+            padding-left: 14px;
+            border-left: 4px solid #1e6f5c;
+            color: #1c4e70;
+        }
+
+        canvas {
+            max-height: 400px;
+            width: 100%;
+        }
+
+        .explanation {
+            background: #f8fef9;
+            border-left: 5px solid #1e6f5c;
+            border-radius: 1.2rem;
+            padding: 1rem 1.4rem;
+            margin-top: 1.5rem;
+            font-size: 0.85rem;
+            color: #2c4c6c;
+        }
+
+        .footer {
+            font-size: 0.7rem;
+            text-align: center;
+            margin-top: 1.8rem;
+            padding-top: 1rem;
+            border-top: 1px solid #e2edf7;
+            color: #6f8eae;
+        }
+
+        @media (max-width: 550px) {
+            .header h1 { font-size: 1.4rem; }
+            .main-content { padding: 1.2rem; }
+            .result-value { font-size: 1.4rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="sip-container">
+    <div class="header">
+        <h1>
+            📈 SIP Calculator: Yearly Growth Chart
+            <span>Invested vs Worth</span>
+        </h1>
+        <p>See how your wealth grows year after year. The line chart compares cumulative investment vs future value at each year.</p>
+    </div>
+
+    <div class="main-content">
+        <div class="two-columns">
+            <!-- INPUTS -->
+            <div class="inputs-area">
+                <div class="input-card">
+                    <label>💰 Monthly SIP Amount (₹)</label>
+                    <div class="slider-group">
+                        <input type="range" id="monthlySlider" min="500" max="100000" step="500" value="5000">
+                        <input type="number" id="monthlyNumber" class="num-input" step="500" min="500" max="1000000" value="5000">
+                    </div>
+                    <div class="helper">₹500 – ₹1,00,000+</div>
+                </div>
+                <div class="input-card">
+                    <label>⏳ Investment Period (Years)</label>
+                    <div class="slider-group">
+                        <input type="range" id="yearsSlider" min="1" max="30" step="1" value="10">
+                        <input type="number" id="yearsNumber" class="num-input" step="1" min="1" max="50" value="10">
+                    </div>
+                    <div class="helper">1 to 30 years – longer horizon, more compounding</div>
+                </div>
+                <div class="input-card">
+                    <label>📊 Expected Annual Return (%)</label>
+                    <div class="slider-group">
+                        <input type="range" id="returnSlider" min="4" max="20" step="0.5" value="12">
+                        <input type="number" id="returnNumber" class="num-input" step="0.5" min="2" max="30" value="12">
+                    </div>
+                    <div class="helper">Equity: 12–15% | Debt: 6–8%</div>
+                </div>
+            </div>
+
+            <!-- RESULTS -->
+            <div class="results-area">
+                <div class="results-panel">
+                    <div class="result-block">
+                        <div class="result-label">✨ FINAL MATURITY VALUE</div>
+                        <div class="result-value" id="maturityValue">₹ 0</div>
+                    </div>
+                    <div class="result-block">
+                        <div class="result-label">📦 TOTAL INVESTED AMOUNT</div>
+                        <div class="result-value" id="totalInvested">₹ 0</div>
+                    </div>
+                    <div class="result-block">
+                        <div class="result-label">📈 TOTAL WEALTH GAIN</div>
+                        <div class="result-value" id="wealthGain">₹ 0</div>
+                    </div>
+                    <div class="summary-strip">
+                        <span>📆 Monthly: <strong id="dynamicMonthly">₹5,000</strong></span>
+                        <span>⏱️ Period: <strong id="dynamicYears">10 yrs</strong></span>
+                        <span>📊 Return: <strong id="dynamicReturn">12%</strong></span>
+                    </div>
+                    <div class="badge">💎 Compounding: Monthly</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- LINE CHART: Invested Amount vs Worth of Investment (Year by Year) -->
+        <div class="chart-area">
+            <div class="chart-title">📈 Year‑by‑Year: Amount Invested (₹) vs Worth of Investment (₹)</div>
+            <canvas id="yearlyChart" width="800" height="400" style="max-width:100%; height:auto;"></canvas>
+            <div class="explanation">
+                <strong>📖 What this graph shows:</strong><br>
+                • <span style="color:#3b82f6; font-weight:bold;">Blue line (Amount invested)</span> → Cumulative money you have put in up to that year.<br>
+                • <span style="color:#f59e0b; font-weight:bold;">Orange line (Worth of investment)</span> → Estimated future value of your SIP at that point in time (compounded monthly).<br>
+                • The gap between the two lines is your estimated return until that year.
+            </div>
+        </div>
+        <div class="footer">
+            ⚡ Disclaimer: Past performance does not guarantee future returns. This is an educational estimate.
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // DOM elements
+        const monthlySlider = document.getElementById('monthlySlider');
+        const monthlyNumber = document.getElementById('monthlyNumber');
+        const yearsSlider = document.getElementById('yearsSlider');
+        const yearsNumber = document.getElementById('yearsNumber');
+        const returnSlider = document.getElementById('returnSlider');
+        const returnNumber = document.getElementById('returnNumber');
+
+        const maturitySpan = document.getElementById('maturityValue');
+        const totalInvestedSpan = document.getElementById('totalInvested');
+        const wealthGainSpan = document.getElementById('wealthGain');
+        const dynamicMonthly = document.getElementById('dynamicMonthly');
+        const dynamicYears = document.getElementById('dynamicYears');
+        const dynamicReturn = document.getElementById('dynamicReturn');
+
+        // Chart.js context
+        const ctx = document.getElementById('yearlyChart').getContext('2d');
+        let chartInstance = null;
+
+        // Helper: format Indian currency
+        function formatCurrency(amount) {
+            if (amount === undefined || amount === null) return '₹ 0';
+            let num = Math.round(amount);
+            let str = num.toString();
+            let lastThree = str.slice(-3);
+            let otherPart = str.slice(0, -3);
+            if (otherPart !== '') lastThree = ',' + lastThree;
+            let formatted = otherPart.replace(/\B(?=(\d{2})+(?!\d))/g, ",") + lastThree;
+            return '₹ ' + formatted;
+        }
+
+        // Compute future value for a given year (used for each year's "Worth")
+        // monthly SIP, annual return %, targetYear (integer, from 1 to totalYears)
+        function getValueAtYear(monthlyAmount, annualReturnPercent, targetYear) {
+            if (targetYear <= 0) return 0;
+            let monthlyRate = annualReturnPercent / 100 / 12;
+            let months = targetYear * 12;
+            if (monthlyRate === 0) return monthlyAmount * months;
+            let factor = Math.pow(1 + monthlyRate, months);
+            return monthlyAmount * (factor - 1) / monthlyRate * (1 + monthlyRate);
+        }
+
+        // Update all: results + chart
+        function updateAll() {
+            let monthly = parseFloat(monthlyNumber.value);
+            let years = parseFloat(yearsNumber.value);
+            let annualRet = parseFloat(returnNumber.value);
+
+            if (isNaN(monthly)) monthly = 5000;
+            if (isNaN(years)) years = 10;
+            if (isNaN(annualRet)) annualRet = 12;
+            monthly = Math.min(Math.max(monthly, 500), 1000000);
+            years = Math.min(Math.max(years, 1), 50);
+            annualRet = Math.min(Math.max(annualRet, 2), 30);
+
+            // sync sliders & inputs
+            monthlySlider.value = monthly;
+            monthlyNumber.value = monthly;
+            yearsSlider.value = years;
+            yearsNumber.value = years;
+            returnSlider.value = annualRet;
+            returnNumber.value = annualRet;
+
+            // final values
+            const finalWorth = getValueAtYear(monthly, annualRet, years);
+            const totalInvested = monthly * years * 12;
+            const wealthGain = finalWorth - totalInvested;
+
+            maturitySpan.innerHTML = formatCurrency(finalWorth);
+            totalInvestedSpan.innerHTML = formatCurrency(totalInvested);
+            wealthGainSpan.innerHTML = formatCurrency(wealthGain > 0 ? wealthGain : 0);
+            dynamicMonthly.innerHTML = formatCurrency(monthly);
+            dynamicYears.innerHTML = years + ' yr' + (years !== 1 ? 's' : '');
+            dynamicReturn.innerHTML = annualRet.toFixed(1) + '%';
+
+            // Build year labels (1 to years)
+            const yearLabels = [];
+            for (let i = 1; i <= years; i++) {
+                yearLabels.push(`Year ${i}`);
+            }
+
+            // Data series:
+            // 1. Amount invested cumulatively at each year end: monthly * 12 * i
+            const investedData = [];
+            for (let i = 1; i <= years; i++) {
+                investedData.push(monthly * 12 * i);
+            }
+
+            // 2. Worth of investment (future value) at each year end
+            const worthData = [];
+            for (let i = 1; i <= years; i++) {
+                worthData.push(getValueAtYear(monthly, annualRet, i));
+            }
+
+            // Update or create chart
+            if (chartInstance) {
+                chartInstance.data.labels = yearLabels;
+                chartInstance.data.datasets[0].data = investedData;
+                chartInstance.data.datasets[1].data = worthData;
+                chartInstance.update();
+            } else {
+                chartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: yearLabels,
+                        datasets: [
+                            {
+                                label: '💰 Amount Invested (Cumulative)',
+                                data: investedData,
+                                borderColor: '#3b82f6',
+                                backgroundColor: 'rgba(59,130,246,0.05)',
+                                borderWidth: 3,
+                                pointRadius: 3,
+                                pointBackgroundColor: '#3b82f6',
+                                tension: 0.2,
+                                fill: false
+                            },
+                            {
+                                label: '📈 Worth of Investment (Future Value)',
+                                data: worthData,
+                                borderColor: '#f59e0b',
+                                backgroundColor: 'rgba(245,158,11,0.05)',
+                                borderWidth: 3,
+                                pointRadius: 3,
+                                pointBackgroundColor: '#f59e0b',
+                                tension: 0.2,
+                                fill: false
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.dataset.label || '';
+                                        let val = context.raw;
+                                        return label + ': ' + formatCurrency(val);
+                                    }
+                                }
+                            },
+                            legend: {
+                                position: 'top',
+                                labels: { font: { size: 12 } }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                ticks: {
+                                    callback: function(value) {
+                                        return formatCurrency(value);
+                                    }
+                                },
+                                title: {
+                                    display: true,
+                                    text: 'Amount (₹)',
+                                    font: { weight: 'bold' }
+                                }
+                            },
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Investment Period (Years)',
+                                    font: { weight: 'bold' }
+                                },
+                                ticks: {
+                                    maxRotation: 45,
+                                    autoSkip: true,
+                                    maxTicksLimit: 12
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // Event listeners
+        function bindEvents() {
+            monthlySlider.oninput = () => { monthlyNumber.value = monthlySlider.value; updateAll(); };
+            monthlyNumber.oninput = () => { let v = parseFloat(monthlyNumber.value); if(isNaN(v)) v=5000; v=Math.min(Math.max(v,500),1000000); monthlySlider.value=v; monthlyNumber.value=v; updateAll(); };
+            yearsSlider.oninput = () => { yearsNumber.value = yearsSlider.value; updateAll(); };
+            yearsNumber.oninput = () => { let v = parseFloat(yearsNumber.value); if(isNaN(v)) v=10; v=Math.min(Math.max(v,1),50); yearsSlider.value=v; yearsNumber.value=v; updateAll(); };
+            returnSlider.oninput = () => { returnNumber.value = returnSlider.value; updateAll(); };
+            returnNumber.oninput = () => { let v = parseFloat(returnNumber.value); if(isNaN(v)) v=12; v=Math.min(Math.max(v,2),30); returnSlider.value=v; returnNumber.value=v; updateAll(); };
+        }
+
+        bindEvents();
+        updateAll();
+        // Redraw on window resize (Chart.js handles it, but we force update to be safe)
+        window.addEventListener('resize', () => { if(chartInstance) chartInstance.resize(); });
+    })();
+</script>
+</body>
+</html>
